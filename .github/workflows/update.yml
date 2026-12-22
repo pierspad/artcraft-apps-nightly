@@ -22,8 +22,11 @@ jobs:
           docker run --rm -v "$PWD:/work" -w /work archlinux:base-devel bash -euc '
             pacman -Syu --noconfirm
             useradd -m builder
-            chown -R builder:builder /work
-            runuser -u builder -- makepkg --printsrcinfo > .SRCINFO
+            cp -a /work/. /tmp/build
+            chown -R builder:builder /tmp/build
+            cd /tmp/build
+            runuser -u builder -- makepkg --printsrcinfo > /work/.SRCINFO
+            chown --reference=/work/PKGBUILD /work/.SRCINFO
             runuser -u builder -- makepkg --nodeps --noconfirm
           '
       - name: Save recipe
