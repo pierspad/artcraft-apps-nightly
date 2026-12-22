@@ -1,0 +1,60 @@
+name: Update nightly
+on:
+  schedule:
+    - cron: '30 8 * * *'
+      timezone: Europe/Rome
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: aur
+  cancel-in-progress: false
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/update.py
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - name: Validate package
+        run: |
+          docker run --rm -v "$PWD:/work" -w /work archlinux:base-devel bash -euc '
+            pacman -Syu --noconfirm
+            useradd -m builder
+            chown -R builder:builder /work
+            runuser -u builder -- makepkg --printsrcinfo > .SRCINFO
+            runuser -u builder -- makepkg --nodeps --noconfirm
+          '
+      - name: Save recipe
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add PKGBUILD .SRCINFO
+          if ! git diff --cached --quiet; then
+            git commit -m 'chore: update nightly recipe'
+            git push
+          fi
+      - name: Sync AUR
+        env:
+          AUR_SSH_PRIVATE_KEY: ${{ secrets.AUR_SSH_PRIVATE_KEY }}
+          AUR_KNOWN_HOSTS: ${{ vars.AUR_KNOWN_HOSTS }}
+        run: |
+          test -n "$AUR_SSH_PRIVATE_KEY"
+          test -n "$AUR_KNOWN_HOSTS"
+          install -dm700 ~/.ssh
+          printf '%s\n' "$AUR_SSH_PRIVATE_KEY" > ~/.ssh/aur_ci
+          chmod 600 ~/.ssh/aur_ci
+          printf '%s\n' "$AUR_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          export GIT_SSH_COMMAND='ssh -i ~/.ssh/aur_ci -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes'
+          trap 'rm -f ~/.ssh/aur_ci' EXIT
+          git clone ssh://aur@aur.archlinux.org/photocraft-nightly-bin.git /tmp/aur-package
+          cp PKGBUILD .SRCINFO /tmp/aur-package/
+          cd /tmp/aur-package
+          git config user.name pierspad
+          git config user.email pierpaolospadafora@proton.me
+          git add PKGBUILD .SRCINFO
+          if ! git diff --cached --quiet; then
+            git commit -m 'chore: update nightly recipe'
+            git push origin HEAD:master
+          fi
