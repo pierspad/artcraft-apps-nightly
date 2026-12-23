@@ -1,0 +1,19 @@
+[
+  { "id": "photocraft", "name": "PhotoCraft", "desc": "PhotoCraft image editor - upstream nightly binary", "categories": "Graphics;RasterGraphics;" },
+  { "id": "vectorcraft", "name": "VectorCraft", "desc": "VectorCraft vector illustration editor - upstream nightly binary", "categories": "Graphics;VectorGraphics;" },
+  { "id": "filmcraft", "name": "FilmCraft", "desc": "FilmCraft video editor - upstream nightly binary", "categories": "AudioVideo;Video;AudioVideoEditing;" },
+  { "id": "lightcraft", "name": "LightCraft", "desc": "LightCraft photo manager and RAW editor - upstream nightly binary", "categories": "Graphics;Photography;" },
+  { "id": "pdfcraft", "name": "PdfCraft", "desc": "PdfCraft PDF editor - upstream nightly binary", "categories": "Office;Viewer;Graphics;" },
+  { "id": "effectcraft", "name": "EffectCraft", "desc": "EffectCraft motion graphics editor - upstream nightly binary", "categories": "Graphics;AudioVideo;Video;" },
+  { "id": "anicraft", "name": "AniCraft", "desc": "AniCraft 2D animation editor - upstream nightly binary", "categories": "Graphics;2DGraphics;" },
+  { "id": "designcraft", "name": "DesignCraft", "desc": "DesignCraft page layout editor - upstream nightly binary", "categories": "Graphics;Publishing;" },
+  { "id": "figcraft", "name": "FigCraft", "desc": "FigCraft interface design editor - upstream nightly binary", "categories": "Graphics;Development;" },
+  { "id": "texturecraft", "name": "TextureCraft", "desc": "TextureCraft 3D texture painting editor - upstream nightly binary", "categories": "Graphics;3DGraphics;" },
+  { "id": "materialcraft", "name": "MaterialCraft", "desc": "MaterialCraft procedural material editor - upstream nightly binary", "categories": "Graphics;3DGraphics;" },
+  { "id": "soundcraft", "name": "SoundCraft", "desc": "SoundCraft audio editor - upstream nightly binary", "categories": "AudioVideo;Audio;" },
+  { "id": "wordcraft", "name": "WordCraft", "desc": "WordCraft word processor - upstream nightly binary", "categories": "Office;WordProcessor;" },
+  { "id": "deckcraft", "name": "DeckCraft", "desc": "DeckCraft presentation editor - upstream nightly binary", "categories": "Office;Presentation;" },
+  { "id": "cadcraft", "name": "CADCraft", "desc": "CADCraft CAD editor - upstream nightly binary", "categories": "Graphics;Engineering;" },
+  { "id": "gridcraft", "name": "GridCraft", "desc": "GridCraft spreadsheet editor - upstream nightly binary", "categories": "Office;Spreadsheet;" },
+  { "id": "craft-anything", "name": "Craft Anything", "desc": "Craft Anything creative suite tool - upstream nightly binary", "categories": "Graphics;Utility;" }
+]

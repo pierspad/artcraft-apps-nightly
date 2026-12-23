@@ -1,25 +1,60 @@
-name: Update nightly
+name: Update ArtCraft Nightlies
 on:
   schedule:
     - cron: '30 8 * * *'
       timezone: Europe/Rome
   workflow_dispatch:
+    inputs:
+      app:
+        description: 'App id to update (leave empty for all 17)'
+        required: false
+        type: string
 permissions:
   contents: write
-concurrency:
-  group: aur
-  cancel-in-progress: false
 jobs:
-  update:
+  plan:
     runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.set.outputs.matrix }}
     steps:
       - uses: actions/checkout@v7
-      - run: python3 scripts/update.py
+      - id: set
+        run: |
+          python3 - <<'PY'
+          import json, os
+          apps = [a["id"] for a in json.loads(open("apps.json").read())]
+          only = os.environ.get("INPUT_APP", "").strip()
+          if only:
+              apps = [a for a in apps if a == only]
+          print("matrix=" + json.dumps(apps), file=open(os.environ["GITHUB_OUTPUT"], "a"))
+          PY
+        env:
+          INPUT_APP: ${{ github.event.inputs.app }}
+
+  update:
+    needs: plan
+    runs-on: ubuntu-latest
+    fail-fast: false
+    strategy:
+      matrix:
+        app: ${{ fromJson(needs.plan.outputs.matrix) }}
+    concurrency:
+      group: aur-${{ matrix.app }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+      - name: Update recipe
+        run: python3 scripts/update.py --app "${{ matrix.app }}"
         env:
           GH_TOKEN: ${{ github.token }}
       - name: Validate package
         run: |
-          docker run --rm -v "$PWD:/work" -w /work archlinux:base-devel bash -euc '
+          PKG="packages/${{ matrix.app }}-nightly-bin"
+          if [ ! -f "$PKG/PKGBUILD" ]; then
+            echo "Skipping missing PKGBUILD for ${{ matrix.app }}"
+            exit 0
+          fi
+          docker run --rm -v "$PWD/$PKG:/work" -w /work archlinux:base-devel bash -euc '
             pacman -Syu --noconfirm
             useradd -m builder
             cp -a /work/. /tmp/build
@@ -31,18 +66,26 @@ jobs:
           '
       - name: Save recipe
         run: |
+          PKG="packages/${{ matrix.app }}-nightly-bin"
+          [ -f "$PKG/PKGBUILD" ] || exit 0
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add PKGBUILD .SRCINFO
+          git add "$PKG/PKGBUILD" "$PKG/.SRCINFO"
           if ! git diff --cached --quiet; then
-            git commit -m 'chore: update nightly recipe'
-            git push
+            git commit -m "chore(${{ matrix.app }}): update nightly recipe"
+            for i in 1 2 3 4 5; do
+              git pull --rebase origin main && git push origin HEAD:main && break
+              sleep $((i * 2))
+            done
           fi
       - name: Sync AUR
         env:
           AUR_SSH_PRIVATE_KEY: ${{ secrets.AUR_SSH_PRIVATE_KEY }}
           AUR_KNOWN_HOSTS: ${{ vars.AUR_KNOWN_HOSTS }}
         run: |
+          PKGNAME="${{ matrix.app }}-nightly-bin"
+          PKG="packages/$PKGNAME"
+          [ -f "$PKG/PKGBUILD" ] || exit 0
           test -n "$AUR_SSH_PRIVATE_KEY"
           test -n "$AUR_KNOWN_HOSTS"
           install -dm700 ~/.ssh
@@ -51,13 +94,13 @@ jobs:
           printf '%s\n' "$AUR_KNOWN_HOSTS" > ~/.ssh/known_hosts
           export GIT_SSH_COMMAND='ssh -i ~/.ssh/aur_ci -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes'
           trap 'rm -f ~/.ssh/aur_ci' EXIT
-          git clone ssh://aur@aur.archlinux.org/photocraft-nightly-bin.git /tmp/aur-package
-          cp PKGBUILD .SRCINFO /tmp/aur-package/
-          cd /tmp/aur-package
+          git clone "ssh://aur@aur.archlinux.org/${PKGNAME}.git" "/tmp/${PKGNAME}"
+          cp "$PKG/PKGBUILD" "$PKG/.SRCINFO" "/tmp/${PKGNAME}/"
+          cd "/tmp/${PKGNAME}"
           git config user.name pierspad
           git config user.email pierpaolospadafora@proton.me
           git add PKGBUILD .SRCINFO
           if ! git diff --cached --quiet; then
-            git commit -m 'chore: update nightly recipe'
+            git commit -m "chore: update nightly recipe"
             git push origin HEAD:master
           fi

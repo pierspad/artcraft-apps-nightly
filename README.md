@@ -1,27 +1,22 @@
-# photocraft-nightly-bin
+# artcraft-apps-nightly
 
-AUR recipe for the upstream x86_64 nightly binary. Conflicts with stable PhotoCraft.
-Daily check at 08:30 Europe/Rome, including daylight saving time. GitHub may delay runs.
-Only changed recipes are pushed to AUR. Manual runs are also supported.
+Automated AUR recipes (`*-nightly-bin`) for all 17 official [ArtCraft](https://github.com/storytold) apps.
 
-## Setup
+Every package is **coinstallable** alongside its stable counterpart:
+- Binary installed as `/usr/bin/<app>-nightly`
+- Desktop entry installed as `/usr/share/applications/<app>-nightly.desktop`
+- Icon installed as `/usr/share/icons/hicolor/512x512/apps/<app>-nightly.png`
+- No `provides` / `conflicts` with stable packages
 
-Generate a dedicated SSH key outside the repository:
+## Included apps
 
-```sh
-ssh-keygen -t ed25519 -N '' -C 'photocraft nightly CI' -f ~/.ssh/aur_photocraft_nightly_ci
-```
+PhotoCraft, VectorCraft, FilmCraft, LightCraft, PdfCraft, EffectCraft, AniCraft, DesignCraft, FigCraft, TextureCraft, MaterialCraft, SoundCraft, WordCraft, DeckCraft, CADCraft, GridCraft, Craft Anything.
 
-Add the `.pub` file contents to your AUR account SSH public keys, preserving existing keys.
-Create GitHub repository secret `AUR_SSH_PRIVATE_KEY` with the complete private file
-`~/.ssh/aur_photocraft_nightly_ci`, including BEGIN/END lines. Never commit it.
-Set repository variable `AUR_KNOWN_HOSTS` to the aur.archlinux.org known_hosts entry,
-verified independently against Arch's published SSH host fingerprints.
-The account must own or co-maintain the AUR package after initial submission.
+See [`apps.json`](apps.json) for the full list and [`scripts/update.py`](scripts/update.py) for the updater.
 
-## Verification
+## Automation
 
-Run `python3 scripts/update.py`, `makepkg --printsrcinfo > .SRCINFO`, and
-`makepkg --nodeps`. Packaging success does not certify application runtime behavior.
-The workflow checks and builds before publishing. Release URLs and SHA-256 checksums
-pin the upstream archive. No binary archives are committed here.
+[`.github/workflows/update.yml`](.github/workflows/update.yml) runs daily (08:30 `Europe/Rome`) or on demand (`workflow_dispatch`, optionally scoped to a single `app` id):
+1. Checks each official GitHub release for the latest `vX.Y.Z-nightly...` tarball.
+2. Generates `packages/<app>-nightly-bin/PKGBUILD` and validates `.SRCINFO` + package build inside `archlinux:base-devel`.
+3. Commits updated recipes back to `main` and pushes to `ssh://aur@aur.archlinux.org/<app>-nightly-bin.git`.
